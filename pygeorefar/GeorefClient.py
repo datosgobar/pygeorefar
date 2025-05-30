@@ -28,7 +28,7 @@ class GeorefClientV1(GeorefClient):
     """Cliente para la API Georef v1."""
     def __init__(self):
         super().__init__()
-        self.base_url += 'v1/'
+        self.base_url += ''
 
 class GeorefClientV2(GeorefClient):
     """Cliente para la API Georef v2."""

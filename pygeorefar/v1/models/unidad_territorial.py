@@ -15,8 +15,5 @@ class UnidadTerritorial(BaseModel):
     centroide: Optional[Centroide] = None
     nombre_completo: Optional[str] = None
 
-    class Config:
-        orm_mode = True
-
     def __str__(self):
         return f"{self.nombre} ({self.id})"

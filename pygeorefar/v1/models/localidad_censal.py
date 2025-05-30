@@ -1,8 +1,7 @@
-from pydantic import BaseModel
 from typing import Optional
-from pygeorefar.v1.models import UnidadTerritorial
+from pygeorefar.v1.models.unidad_territorial import UnidadTerritorial
 
-class LocalidadCensal(BaseModel, UnidadTerritorial):
+class LocalidadCensal(UnidadTerritorial):
     """
     Modelo de datos para una localidad censal.
     """
@@ -10,6 +9,3 @@ class LocalidadCensal(BaseModel, UnidadTerritorial):
     # Campos opcionales
     codigo: Optional[str] = None
     codigo_iso: Optional[str] = None
-
-    class Config:
-        orm_mode = True

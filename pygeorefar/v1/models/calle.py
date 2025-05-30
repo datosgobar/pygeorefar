@@ -23,6 +23,4 @@ class Calle(BaseModel):
     nomenclatura: Optional[str] = Field(None, description="Nomenclatura de la calle")
     provincia: Optional[Provincia] = Field(None, description="Provincia a la que pertenece la calle")
     fuente: Optional[str] = Field(None, description="Fuente de los datos de la calle")
-    
-    class Config:
-        orm_mode = True
+
