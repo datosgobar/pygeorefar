@@ -1,5 +1,5 @@
 import requests
-from pygeorefar.v1.models import Provincia
+from pygeorefar.v1.models.provincia import Provincia
 
 class GeorefClient:
     """Cliente base para la API Georef."""
