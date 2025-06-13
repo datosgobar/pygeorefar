@@ -1,5 +1,6 @@
-from pygeorefar.v1.models.unidad_territorial import UnidadTerritorial
-from pygeorefar.v1.models.ubicacion import Ubicacion
+from .UnidadTerritorial import UnidadTerritorial
+from .Ubicacion import Ubicacion
+
 from typing import Optional
 from pydantic import Field
 

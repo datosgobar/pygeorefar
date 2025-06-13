@@ -1,0 +1,38 @@
+# Configuración de endpoints y modelos para la API de georeferenciación
+v1:
+  path: ''
+
+  provincias:
+    endpoint: provincias
+    model: Provincia
+
+  departamentos:
+    endpoint: departamentos
+    model: Departamento
+
+  municipios:
+    endpoint: municipios
+    model: Municipio
+
+  localidades:
+    endpoint: localidades
+    model: Localidad
+
+  localidades_censales:
+    endpoint: localidades-censales
+    model: LocalidadCensal
+
+  calles:
+    endpoint: calles
+    model: Calle
+
+  asentamientos:
+    endpoint: asentamientos
+    model: Asentamiento
+
+  georef_inversa:
+    endpoint: georef-inversa
+    model: GeorefInversa
+
+# Versión 2 de la API, aún no implementada
+v2:
