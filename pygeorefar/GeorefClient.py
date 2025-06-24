@@ -39,7 +39,7 @@ class GeorefClient:
             raise ValueError(f"Modelo no encontrado: {model_name}")
 
     def _get(self, endpoint, params=None):
-        response = requests.get(self.base_url + endpoint, params.__dict__)
+        response = requests.get(self.base_url + endpoint, params={})
         if response.status_code != 200:
             raise GeorefClientExeption(f'Error {response.status_code}: {response.text}')
         return response.json()

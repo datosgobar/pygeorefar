@@ -36,14 +36,10 @@ def test_default():
 
     from pygeorefar.v1.models.Departamento import Departamento
 
-    prov_params = Departamento.Params(
+    dept_params = Departamento.Params()
+    res = gr_client.get_departamentos(dept_params)
 
-        )
-    
-    res = gr_client.get_departamentos(prov_params)
-
-    for prov in res:
-        print(prov)
-
+    for dept in res:
+        print(dept.provincia)
 
 test_default()

@@ -1,13 +1,16 @@
-from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
+import inspect
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Optional, get_args, get_origin, get_type_hints
 from pygeorefar.models.Punto import Punto
 from pygeorefar.v1.models.BaseParams import BaseParams
+
+
 
 class UnidadTerritorial(BaseModel):
     """
     Modelo de datos para una unidad territorial.
     """
-    model_config = ConfigDict(arbitrary_types_allowed = True)
+    model_config = ConfigDict(arbitrary_types_allowed = True, extra="allow")
 
     id:  str = Field(..., description="ID único de la unidad territorial")
     nombre: str = Field(..., description="Nombre de la unidad territorial")
@@ -31,20 +34,14 @@ class UnidadTerritorial(BaseModel):
         model_config = ConfigDict(arbitrary_types_allowed = True)
 
         interseccion: Optional[str] = Field(None, description="Intersección con otra unidad territorial")
-    
+
+        def __dict__(self):
+            return super().__dict__
+        
     def __str__(self):
         return str({key: value for key, value in self.__dict__.items() if value is not None})
 
     def __repr__(self):
         return self.__str__()
-    
-    def __dict__(self):
-        """
-        Devuelve un diccionario con los atributos de la unidad territorial.
-        """
-        ret = dict()
-        campos_valores = self.__dict__
-        for campo, valor in campos_valores.items():
-            ret[campo] = valor.__str__ if valor is not isinstance(valor, int) else valor
 
 

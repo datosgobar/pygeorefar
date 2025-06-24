@@ -9,7 +9,7 @@ class BaseParams(BaseModel):
         # Parámetros para búsqueda
         id: Optional[str] = Field(None, description="ID único de la entidad")
         nombre: Optional[str] = Field(None, description="Nombre de la entidad")
-        aplanar: Optional[bool] = Field(None, description="Aplanar la respuesta")
+        aplanar: Optional[bool] = Field(False, description="Aplanar la respuesta")
         max: Optional[str] = Field(None, description="Máximo número de resultados a devolver")
         inicio: Optional[str] = Field(None, description="Número de inicio para paginación")
         exacto: Optional[bool] = Field(None, description="Buscar coincidencias exactas")
@@ -17,6 +17,17 @@ class BaseParams(BaseModel):
         campos: Optional[str|Campos] = Field(None, description="Campos a incluir en la respuesta")
         formato: Optional[str|Formato] = Field(None, description="Formato de la respuesta")
         orden: Optional[str|Orden] =  Field(None, description="Orden de los resultados")
+
+        def __dict__(self):
+            """
+            Devuelve un diccionario con los atributos de los parámetros de búsqueda.
+            """
+            ret = dict()
+            campos_valores = self.__dict__
+            for campo, valor in campos_valores.items():
+                if valor is not None:
+                    ret[campo] = valor if not isinstance(valor, int) else str(valor)
+            return ret
 
         @field_validator('campos')
         @classmethod

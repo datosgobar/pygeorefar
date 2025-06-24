@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import ConfigDict, Field
 from typing import Optional
 
 from .UnidadTerritorial import UnidadTerritorial
@@ -11,8 +11,8 @@ class Departamento(UnidadTerritorial):
     provincia: Optional[Provincia] = Field(None, description="Provincia a la que pertenece el departamento")
 
     def __str__(self):
-        return super().__str__() + self.provincia.__str__()
-
+        return super().__str__()
+    
     class Params(UnidadTerritorial.Params):
         """Parámetros de consulta para buscar municipios."""
         provincia: Optional[str] = Field(None, description="ID de la provincia a la que pertenece el municipio")
