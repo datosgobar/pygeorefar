@@ -18,12 +18,6 @@ class Campos(Enum):
         """Devuelve el nombre del campo en minúsculas"""
         return  self.value
 
-class Formato:
-    JSON = "json"
-    GEOJSON = "geojson"
-    CSV = "csv"
-    XML = "xml"
-
 class Orden:
     ID = "id"
     NOMBRE = "nombre"

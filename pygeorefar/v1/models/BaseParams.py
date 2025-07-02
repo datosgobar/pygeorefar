@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from typing import Optional
+from typing import Literal, Optional
 
-from pygeorefar.v1.custom_types import Campos, Formato, Orden
+from pygeorefar.v1.custom_types import Campos, Orden
 
 class BaseParams(BaseModel):
         model_config = ConfigDict(arbitrary_types_allowed = True)
@@ -9,14 +9,14 @@ class BaseParams(BaseModel):
         # Parámetros para búsqueda
         id: Optional[str] = Field(None, description="ID único de la entidad")
         nombre: Optional[str] = Field(None, description="Nombre de la entidad")
-        aplanar: Optional[bool] = Field(False, description="Aplanar la respuesta")
+        aplanar: Optional[bool] = Field(None, description="Aplanar la respuesta")
         max: Optional[str] = Field(None, description="Máximo número de resultados a devolver")
         inicio: Optional[str] = Field(None, description="Número de inicio para paginación")
         exacto: Optional[bool] = Field(None, description="Buscar coincidencias exactas")
 
-        campos: Optional[str|Campos] = Field(None, description="Campos a incluir en la respuesta")
-        formato: Optional[str|Formato] = Field(None, description="Formato de la respuesta")
-        orden: Optional[str|Orden] =  Field(None, description="Orden de los resultados")
+        campos: Optional[str] = Field(None, description="Campos a incluir en la respuesta")
+        formato: Optional[Literal["json","geojson","csv","xml"]] = Field(None, description="Formato de la respuesta")
+        orden: Optional[Literal["id", "nombre"]] =  Field(None, description="Orden de los resultados")
 
         def __dict__(self):
             """
