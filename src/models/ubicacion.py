@@ -1,10 +1,10 @@
 from pydantic import Field
 from typing import Optional
 
-from .UnidadTerritorial import UnidadTerritorial
-from .Departamento import Departamento
-from .Provincia import Provincia
-from .Municipio import Municipio
+from .unidad_territorial import UnidadTerritorial
+from .departamento import Departamento
+from .provincia import Provincia
+from .municipio import Municipio
 
 class Ubicacion(UnidadTerritorial):
     departamento: Optional[Departamento] = Field(None)

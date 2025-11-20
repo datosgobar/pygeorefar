@@ -1,7 +1,7 @@
 from .UnidadTerritorial import UnidadTerritorial
 from .Provincia import Provincia
 from .Departamento import Departamento
-from .LocalidadCensal import LocalidadCensal
+from .localidad_censal import LocalidadCensal
 from .Municipio import Municipio
 
 from pydantic import Field

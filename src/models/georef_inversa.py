@@ -1,8 +1,8 @@
-from .UnidadTerritorial import UnidadTerritorial
-from .Ubicacion import Ubicacion
-
 from typing import Optional
 from pydantic import Field
+
+from .unidad_territorial import UnidadTerritorial
+from .ubicacion import Ubicacion
 
 class GeorefInversa(UnidadTerritorial):
     latitud: float = Field(None, description="Latitud de la ubicación geográfica")

@@ -1,9 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
-from pygeorefar.models.Punto import Punto
-from pygeorefar.v1.models.BaseParams import BaseParams
 
-
+from .punto import Punto
+from .params import BaseParams
 
 class UnidadTerritorial(BaseModel):
     """
@@ -37,7 +36,6 @@ class UnidadTerritorial(BaseModel):
         def __dict__(self):
             return super().__dict__
 
-    
     def __str__(self):
         return str({key: value for key, value in self.__dict__.items() if value is not None})
 

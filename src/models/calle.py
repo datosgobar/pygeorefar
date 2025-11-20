@@ -1,10 +1,10 @@
-from pygeorefar.v1.models.BaseParams import BaseParams
 from pydantic import BaseModel, Field
 from typing import Optional
 
-from .Provincia import Provincia
-from .Departamento import Departamento
-from .LocalidadCensal import LocalidadCensal
+from .provincia import Provincia
+from .params import BaseParams
+from .departamento import Departamento
+from .localidad_censal import LocalidadCensal
 
 class LimiteCalle(BaseModel):
     derecha: int = Field(None, description="Altura de fin de la calle a la derecha")

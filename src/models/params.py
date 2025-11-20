@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Literal, Optional
 
-from pygeorefar.v1.custom_types import Campos, Orden
+from .custom_types import Campos, Orden
 
 class BaseParams(BaseModel):
         model_config = ConfigDict(arbitrary_types_allowed = True)
@@ -15,19 +15,16 @@ class BaseParams(BaseModel):
         exacto: Optional[bool] = Field(None, description="Buscar coincidencias exactas")
 
         campos: Optional[str] = Field(None, description="Campos a incluir en la respuesta")
-        formato: Optional[Literal["json","geojson","csv","xml"]] = Field(None, description="Formato de la respuesta")
         orden: Optional[Literal["id", "nombre"]] =  Field(None, description="Orden de los resultados")
+        formato: Optional[Literal["json","geojson","csv","xml"]] = Field(None, description="Formato de la respuesta")
 
-        def __dict__(self):
-            """
-            Devuelve un diccionario con los atributos de los parámetros de búsqueda.
-            """
-            ret = dict()
-            campos_valores = self.__dict__
-            for campo, valor in campos_valores.items():
-                if valor is not None:
-                    ret[campo] = valor if not isinstance(valor, int) else str(valor)
-            return ret
+        def dump_params(self):
+            data = self.model_dump(exclude_none=True)
+            for k, v in data.items():
+                if isinstance(v, int):
+                    data[k] = str(v)
+            return data
+
 
         @field_validator('campos')
         @classmethod

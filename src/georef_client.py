@@ -1,43 +1,10 @@
-import importlib
 import requests
-
-import yaml
 
 class GeorefClient:
     """Cliente base para la API Georef."""
-    def __init__(self, api_version='v1'):
-        self.base_url = 'https://apis.datos.gob.ar/georef/api/'
-        self.api_version = api_version
-        
-        with open("config.yaml", "r") as file:
-            self.config = yaml.safe_load(file)
-
-        if api_version not in self.config.keys():
-            raise ValueError("Versión de API no soportada. Valores disponibles: v1 y v2.")
-
-        self.base_url += self.config[api_version]['path']
-        
-        self.models = self._load_models()
-    
-    def _load_models(self):
-        """Carga los modelos según la versión de API"""
-        models = [value['model_name'] for key, value in self.config[self.api_version].items() if 'model_name' in value]
-
-
-        for model_name in models:
-            try:
-                module = importlib.import_module(f'pygeorefar.{self.api_version}.models.{model_name}')
-                model_class = getattr(module, model_name)
-                setattr(self, model_name, model_class)
-            except (ImportError, AttributeError) as e:
-                print(f"Warning: No se pudo cargar {model_name} para {self.api_version}: {e}")
-
-    def _get_model(self, model_name):
-        """Obtiene un modelo por su nombre."""
-        try:
-            return getattr(self.models, model_name)
-        except AttributeError:
-            raise ValueError(f"Modelo no encontrado: {model_name}")
+    def __init__(self):
+        self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.0/api/'
+        # TODO: agregar handler de TOKEN en env o como parametro    
 
     def _clean_params(self, params):
         """Limpia los parámetros eliminando aquellos con valor None."""

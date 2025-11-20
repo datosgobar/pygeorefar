@@ -1,8 +1,8 @@
-from .Provincia import Provincia
-from .Departamento import Departamento
-from .LocalidadCensal import LocalidadCensal
-from .UnidadTerritorial import UnidadTerritorial
-from .Municipio import Municipio
+from .provincia import Provincia
+from .departamento import Departamento
+from .localidad_censal import LocalidadCensal
+from .unidad_territorial import UnidadTerritorial
+from .municipio import Municipio
 
 from typing import Optional
 

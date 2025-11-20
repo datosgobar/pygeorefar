@@ -1,10 +1,10 @@
 from pydantic import Field
 
 from typing import Optional
-from .Provincia import Provincia
-from .Municipio import Municipio
-from .Departamento import Departamento
-from .UnidadTerritorial import UnidadTerritorial
+from .provincia import Provincia
+from .municipio import Municipio
+from .departamento import Departamento
+from .unidad_territorial import UnidadTerritorial
 
 class LocalidadCensal(UnidadTerritorial):
     """Modelo de datos para una localidad censal."""

@@ -1,4 +1,4 @@
-from .UnidadTerritorial import UnidadTerritorial
+from .unidad_territorial import UnidadTerritorial
 
 from pydantic import ConfigDict, Field
 from typing import Optional
