@@ -1,45 +1,57 @@
-# Test Unidades territoriales
 import pytest
+from src.client import GeorefClient
+from src.models import Provincia, Departamento, Municipio
 
-from pygeorefar.GeorefClient import GeorefClient
+@pytest.fixture
+def client():
+    return GeorefClient()
 
-TEST_PROVINCIAS = [
-                        "Ciudad Autónoma de Buenos Aires (02)", 
-                        "Neuquén (58)", 
-                        "San Luis (74)", 
-                        "Santa Fe (82)", 
-                        "La Rioja (46)", 
-                        "Catamarca (10)", 
-                        "Tucumán (90)", 
-                        "Chaco (22)", 
-                        "Formosa (34)", 
-                        "Santa Cruz (78)", 
-                        "Chubut (26)", 
-                        "Mendoza (50)", 
-                        "Entre Ríos (30)", 
-                        "San Juan (70)", 
-                        "Jujuy (38)", 
-                        "Santiago del Estero (86)", 
-                        "Río Negro (62)", 
-                        "Corrientes (18)", 
-                        "Misiones (54)", 
-                        "Salta (66)", 
-                        "Córdoba (14)", 
-                        "Buenos Aires (06)", 
-                        "La Pampa (42)", 
-                        "Tierra del Fuego, Antártida e Islas del Atlántico Sur (94)"
-                    ]
+# Tests GET
+def test_get_provincias(client):
+    provincias = client.get_provincias(max=5)
+    
+    assert len(provincias) <= 5
+    assert all(isinstance(p, Provincia) for p in provincias)
+    assert all(hasattr(p, 'id') and hasattr(p, 'nombre') for p in provincias)
 
-# Test V1
-def test_default():
-    gr_client = GeorefClient(api_version='v1')
+def test_get_provincias_con_filtro(client):
+    provincias = client.get_provincias(nombre='Buenos Aires', exacto=True)
+    
+    assert len(provincias) == 1
+    assert provincias[0].nombre == 'Buenos Aires'
 
-    from pygeorefar.v1.models.Departamento import Departamento
+def test_get_departamentos_por_provincia(client):
+    departamentos = client.get_departamentos(provincia='06', max=3)
+    
+    assert len(departamentos) <= 3
+    assert all(isinstance(d, Departamento) for d in departamentos)
+    assert all(d.provincia.id == '06' for d in departamentos if d.provincia)
 
-    dept_params = Departamento.Params()
-    res = gr_client.get_departamentos(dept_params)
+# Tests POST
+def test_post_provincias(client):
+    queries = [
+        {'nombre': 'Buenos Aires'},
+        {'nombre': 'Córdoba'},
+    ]
+    
+    resultados = client.post_provincias(queries)
+    
+    assert len(resultados) == 2
+    assert all(isinstance(r, list) for r in resultados)
+    assert all(isinstance(p, Provincia) for r in resultados for p in r)
 
-    for dept in res:
-        print(dept.provincia)
+def test_post_municipios_multiples_consultas(client):
+    queries = [
+        {'provincia': '06', 'max': 2},
+        {'nombre': 'La Plata', 'exacto': True},
+    ]
+    
+    resultados = client.post_municipios(queries)
+    
+    assert len(resultados) == 2
+    assert len(resultados[0]) <= 2
+    assert all(isinstance(m, Municipio) for r in resultados for m in r)
 
-test_default()
+def test_parametros_invalidos(client):
+    with pytest.raises(ValueError, match="Parámetros inválidos"):
+        client.get_provincias(campo_inexistente='valor')
