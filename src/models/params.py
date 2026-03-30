@@ -31,10 +31,10 @@ class BaseParams(BaseModel):
         def validate_campos(cls, value):
             if isinstance(value, Campos) or not value:
                 return value
-            if not isinstance(value, str):
-                raise ValueError("campos debe ser una cadena de texto, lista o elemento de Campos")
             if isinstance(value, list):
                 value = ','.join(value)
+            elif not isinstance(value, str):
+                raise ValueError("campos debe ser una cadena de texto, lista o elemento de Campos")
 
             class_name = cls.__qualname__.split('.')[0]
             try:
@@ -52,7 +52,7 @@ class BaseParams(BaseModel):
             valid_fields.update(Campos.values())
 
             fields = [f.strip() for f in value.split(',')]
-            invalid = [f for f in fields if f not in valid_fields and f not in Campos.mro()]
+            invalid = [f for f in fields if f not in valid_fields]
 
             if invalid:
                 raise ValueError(f"Campos inválidos: {', '.join(invalid)}")

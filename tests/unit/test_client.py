@@ -4,7 +4,7 @@ Tests unitarios para GeorefClient (sin HTTP real).
 
 import pytest
 from unittest.mock import patch, Mock
-from src.georef_client import GeorefClient, GeorefClientExeption
+from src.georef_client import GeorefClient, GeorefClientException
 from src.models.provincia import Provincia
 from src.models.departamento import Departamento
 
@@ -129,7 +129,7 @@ class TestExceptions:
     """Tests para manejo de excepciones."""
     
     def test_exception_message(self):
-        """Test que GeorefClientExeption formatea bien el mensaje."""
-        exc = GeorefClientExeption("Error 404")
+        """Test que GeorefClientException formatea bien el mensaje."""
+        exc = GeorefClientException("Error 404")
         assert "GeorefClientException" in str(exc)
         assert "Error 404" in str(exc)

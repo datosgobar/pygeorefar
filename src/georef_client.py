@@ -51,7 +51,7 @@ class GeorefClient:
         url = f"{self.base_url}{endpoint}"
         response = requests.get(url, params=self._clean_params(params))
         if response.status_code != 200:
-            raise GeorefClientExeption(f'Error {response.status_code}: {response.text}')
+            raise GeorefClientException(f'Error {response.status_code}: {response.text}')
         return response.json()
 
     def _validate_params(self, params, model):
@@ -137,7 +137,7 @@ class GeorefClient:
         validated_queries = []
         for query in queries:
             params = self._validate_params(query, model_class)
-            validated_queries.append(params.dict(exclude_none=True) if params else {})
+            validated_queries.append(params.model_dump(exclude_none=True) if params else {})
         
         # Preparar payload
         payload = {endpoint: validated_queries}
@@ -146,7 +146,7 @@ class GeorefClient:
         url = f"{self.base_url}{endpoint}"
         response = requests.post(url, json=payload)
         if response.status_code != 200:
-            raise GeorefClientExeption(f'Error {response.status_code}: {response.text}')
+            raise GeorefClientException(f'Error {response.status_code}: {response.text}')
         
         response_data = response.json()
         
@@ -221,7 +221,6 @@ class GeorefClient:
         """POST georreferencia inversa en lote para puntos."""
         # Este endpoint es especial - usa lat/lon en lugar de params genéricos
         # Validar que cada query tenga lat/lon
-        from src.models.punto import Punto
         validated_queries = []
         for query in queries:
             if not isinstance(query, dict) or 'lat' not in query or 'lon' not in query:
@@ -232,7 +231,7 @@ class GeorefClient:
         url = f"{self.base_url}ubicacion"
         response = requests.post(url, json=payload)
         if response.status_code != 200:
-            raise GeorefClientExeption(f'Error {response.status_code}: {response.text}')
+            raise GeorefClientException(f'Error {response.status_code}: {response.text}')
         
         response_data = response.json()
         all_results = []
@@ -242,7 +241,7 @@ class GeorefClient:
         
         return all_results
     
-class GeorefClientExeption(Exception):
+class GeorefClientException(Exception):
     def __init__(self, message):
         super().__init__(message)
         self.message = message

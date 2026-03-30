@@ -1,6 +1,7 @@
 from pydantic import Field
 from typing import Optional
 
+
 from .unidad_territorial import UnidadTerritorial
 from .departamento import Departamento
 from .provincia import Provincia
@@ -12,5 +13,5 @@ class Ubicacion(UnidadTerritorial):
     municipio: Optional[Municipio] = Field(None)
 
     class Params(UnidadTerritorial.Params):
-        lat: float = Field(None, description="Latitud del punto de interés")
-        lon: float = Field(None, description="Longitud del punto de interés")
+        lat: Optional[float] = Field(None, description="Latitud del punto de interés")
+        lon: Optional[float] = Field(None, description="Longitud del punto de interés")
