@@ -1,8 +1,8 @@
 from pydantic import Field
 from typing import Optional
 
-from .UnidadTerritorial import UnidadTerritorial
-from .Provincia import Provincia
+from .unidad_territorial import UnidadTerritorial
+from .provincia import Provincia
 
 class Municipio(UnidadTerritorial):
     """

@@ -1,9 +1,44 @@
 import requests
+from src.models.provincia import Provincia
+from src.models.departamento import Departamento
+from src.models.municipio import Municipio
+from src.models.localidad import Localidad
+from src.models.localidad_censal import LocalidadCensal
+from src.models.calle import Calle
+from src.models.asentamiento import Asentamiento
+from src.models.ubicacion import Ubicacion
+from src.models.gobierno_local import GobiernoLocal
+from src.models.aglomerado import Aglomerado
+from src.models.fraccion_censal import FraccionCensal
+from src.models.radio_censal import RadioCensal
+from src.models.direccion_normalizada import DireccionNormalizada
+from src.models.establecimiento_educativo import EstablecimientoEducativo
+from src.models.institucion_universitaria import InstitucionUniversitaria
 
 class GeorefClient:
     """Cliente base para la API Georef."""
+    
+    # Mapeo de endpoints a clases modelo
+    ENDPOINT_MODELS = {
+        'provincias': Provincia,
+        'departamentos': Departamento,
+        'municipios': Municipio,
+        'localidades': Localidad,
+        'localidades_censales': LocalidadCensal,
+        'calles': Calle,
+        'asentamientos': Asentamiento,
+        'ubicacion': Ubicacion,
+        'gobiernos_locales': GobiernoLocal,
+        'aglomerados': Aglomerado,
+        'fracciones_censales': FraccionCensal,
+        'radios_censales': RadioCensal,
+        'direcciones': DireccionNormalizada,
+        'establecimientos_educativos': EstablecimientoEducativo,
+        'instituciones_universitarias': InstitucionUniversitaria,
+    }
+    
     def __init__(self):
-        self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.0/api/'
+        self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.0/'
         # TODO: agregar handler de TOKEN en env o como parametro    
 
     def _clean_params(self, params):
@@ -13,25 +48,27 @@ class GeorefClient:
         return {k: v for k, v in dict(params).items() if v is not None}
 
     def _get(self, endpoint, params=None):
-        response = requests.get(self.base_url + endpoint, params=self._clean_params(params))
+        url = f"{self.base_url}{endpoint}"
+        response = requests.get(url, params=self._clean_params(params))
         if response.status_code != 200:
             raise GeorefClientExeption(f'Error {response.status_code}: {response.text}')
         return response.json()
 
     def _validate_params(self, params, model):
-        if params is not None and (not isinstance(params, model.Params) or not isinstance(params, dict)):
-            raise ValueError(f"Los parámetros deben ser una instancia de {type(model)}.Params o None.")
-        if params is dict:
+        if params is None:
+            return None
+        if isinstance(params, dict):
             params = model.Params(**params)
+        elif not isinstance(params, model.Params):
+            raise ValueError(f"Los parámetros deben ser una instancia de {model.__name__}.Params o un diccionario.")
         return params
 
     def _get_items(self, endpoint, params=None):
-        try:
-            model_name = self.config[self.api_version][endpoint]['model']
-        except KeyError:
-            raise ValueError(f"Endpoint '{endpoint}' no encontrado para la versión de API '{self.api_version}'.")
-
-        model = self.__getattribute__(model_name)
+        if endpoint not in self.ENDPOINT_MODELS:
+            raise ValueError(f"Endpoint '{endpoint}' no soportado. Endpoints disponibles: {list(self.ENDPOINT_MODELS.keys())}")
+        
+        model = self.ENDPOINT_MODELS[endpoint]
+        params = self._validate_params(params, model)
         response = self._get(endpoint, params=params)
         items = response.get(endpoint, [])
         return [model(**item) for item in items]
@@ -57,8 +94,153 @@ class GeorefClient:
     def get_asentamientos(self, params = None):
         return self._get_items('asentamientos', params)
     
+    def get_gobiernos_locales(self, params = None):
+        return self._get_items('gobiernos_locales', params)
+    
+    def get_aglomerados(self, params = None):
+        return self._get_items('aglomerados', params)
+    
+    def get_fracciones_censales(self, params = None):
+        return self._get_items('fracciones_censales', params)
+    
+    def get_radios_censales(self, params = None):
+        return self._get_items('radios_censales', params)
+    
+    def get_direcciones(self, params = None):
+        return self._get_items('direcciones', params)
+    
+    def get_establecimientos_educativos(self, params = None):
+        return self._get_items('establecimientos_educativos', params)
+    
+    def get_instituciones_universitarias(self, params = None):
+        return self._get_items('instituciones_universitarias', params)
+    
     def get_georef_inversa(self, params = None):
-        return self._get_items('georef_inversa', params)
+        return self._get_items('ubicacion', params)
+    
+    def _post_bulk(self, endpoint, queries, model_class):
+        """
+        Método genérico para realizar búsquedas en lote (POST).
+        
+        Args:
+            endpoint: Nombre del endpoint (ej: 'provincias')
+            queries: Lista de diccionarios con parámetros de búsqueda
+            model_class: Clase del modelo asociado (ej: Provincia)
+        
+        Returns:
+            Lista de resultados por cada query
+        """
+        if endpoint not in self.ENDPOINT_MODELS:
+            raise ValueError(f"Endpoint '{endpoint}' no soportado.")
+        
+        # Validar cada query
+        validated_queries = []
+        for query in queries:
+            params = self._validate_params(query, model_class)
+            validated_queries.append(params.dict(exclude_none=True) if params else {})
+        
+        # Preparar payload
+        payload = {endpoint: validated_queries}
+        
+        # Enviar POST
+        url = f"{self.base_url}{endpoint}"
+        response = requests.post(url, json=payload)
+        if response.status_code != 200:
+            raise GeorefClientExeption(f'Error {response.status_code}: {response.text}')
+        
+        response_data = response.json()
+        
+        # Parsear resultados
+        all_results = []
+        if 'resultados' in response_data:
+            for result in response_data['resultados']:
+                items = result.get(endpoint, [])
+                parsed_items = [model_class(**item) for item in items]
+                all_results.append(parsed_items)
+        
+        return all_results
+    
+    # Métodos POST para búsquedas en lote
+    def post_provincias(self, queries):
+        """POST búsqueda en lote de provincias."""
+        return self._post_bulk('provincias', queries, Provincia)
+    
+    def post_departamentos(self, queries):
+        """POST búsqueda en lote de departamentos."""
+        return self._post_bulk('departamentos', queries, Departamento)
+    
+    def post_municipios(self, queries):
+        """POST búsqueda en lote de municipios."""
+        return self._post_bulk('municipios', queries, Municipio)
+    
+    def post_localidades(self, queries):
+        """POST búsqueda en lote de localidades."""
+        return self._post_bulk('localidades', queries, Localidad)
+    
+    def post_localidades_censales(self, queries):
+        """POST búsqueda en lote de localidades censales."""
+        return self._post_bulk('localidades_censales', queries, LocalidadCensal)
+    
+    def post_calles(self, queries):
+        """POST búsqueda en lote de calles."""
+        return self._post_bulk('calles', queries, Calle)
+    
+    def post_asentamientos(self, queries):
+        """POST búsqueda en lote de asentamientos."""
+        return self._post_bulk('asentamientos', queries, Asentamiento)
+    
+    def post_gobiernos_locales(self, queries):
+        """POST búsqueda en lote de gobiernos locales."""
+        return self._post_bulk('gobiernos_locales', queries, GobiernoLocal)
+    
+    def post_aglomerados(self, queries):
+        """POST búsqueda en lote de aglomerados."""
+        return self._post_bulk('aglomerados', queries, Aglomerado)
+    
+    def post_fracciones_censales(self, queries):
+        """POST búsqueda en lote de fracciones censales."""
+        return self._post_bulk('fracciones_censales', queries, FraccionCensal)
+    
+    def post_radios_censales(self, queries):
+        """POST búsqueda en lote de radios censales."""
+        return self._post_bulk('radios_censales', queries, RadioCensal)
+    
+    def post_direcciones(self, queries):
+        """POST normalización en lote de direcciones."""
+        return self._post_bulk('direcciones', queries, DireccionNormalizada)
+    
+    def post_establecimientos_educativos(self, queries):
+        """POST búsqueda en lote de establecimientos educativos."""
+        return self._post_bulk('establecimientos_educativos', queries, EstablecimientoEducativo)
+    
+    def post_instituciones_universitarias(self, queries):
+        """POST búsqueda en lote de instituciones universitarias."""
+        return self._post_bulk('instituciones_universitarias', queries, InstitucionUniversitaria)
+    
+    def post_ubicacion(self, queries):
+        """POST georreferencia inversa en lote para puntos."""
+        # Este endpoint es especial - usa lat/lon en lugar de params genéricos
+        # Validar que cada query tenga lat/lon
+        from src.models.punto import Punto
+        validated_queries = []
+        for query in queries:
+            if not isinstance(query, dict) or 'lat' not in query or 'lon' not in query:
+                raise ValueError("Cada query debe tener 'lat' y 'lon'")
+            validated_queries.append(query)
+        
+        payload = {'ubicaciones': validated_queries}
+        url = f"{self.base_url}ubicacion"
+        response = requests.post(url, json=payload)
+        if response.status_code != 200:
+            raise GeorefClientExeption(f'Error {response.status_code}: {response.text}')
+        
+        response_data = response.json()
+        all_results = []
+        if 'resultados' in response_data:
+            for result in response_data['resultados']:
+                all_results.append(Ubicacion(**result.get('ubicacion', {})))
+        
+        return all_results
     
 class GeorefClientExeption(Exception):
     def __init__(self, message):
