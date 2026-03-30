@@ -19,22 +19,16 @@ class UnidadTerritorial(BaseModel):
     centroide: Optional[Punto] = None
     nombre_completo: Optional[str] = None
 
-    @classmethod
-    def get_entity_id(cls) -> str:
+    def get_entity_id(self) -> str:
         """
         Devuelve el ID de la entidad.
         """
-        if not isinstance(cls, str) and cls is not None:
-            return cls.id
-        return cls
+        return self.id
 
     class Params(BaseParams):
         model_config = ConfigDict(arbitrary_types_allowed = True)
 
         interseccion: Optional[str] = Field(None, description="Intersección con otra unidad territorial")
-
-        def __dict__(self):
-            return super().__dict__
 
     def __str__(self):
         return str({key: value for key, value in self.__dict__.items() if value is not None})
