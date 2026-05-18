@@ -47,8 +47,14 @@ class GeorefClient:
         'instituciones_universitarias': 'instituciones-universitarias',
     }
     
-    def __init__(self):
+    def __init__(self, jwt_token: str = None):
+        """
+        Args:
+            jwt_token: Token JWT opcional para organismos de la APN que requieran
+                       mayor cuota de uso. Ver https://datosgobar.github.io/georef-ar-api/jwt-token/
+        """
         self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.0/'
+        self._headers = {'Authorization': f'Bearer {jwt_token}'} if jwt_token else {}
 
     def _clean_params(self, params):
         """Serializa los parámetros usando dump_params(), que excluye None y convierte enteros a strings."""
@@ -59,7 +65,7 @@ class GeorefClient:
     def _get(self, endpoint, params=None):
         url_segment = self.ENDPOINT_URL_SEGMENTS.get(endpoint, endpoint)
         url = f"{self.base_url}{url_segment}"
-        response = requests.get(url, params=self._clean_params(params))
+        response = requests.get(url, params=self._clean_params(params), headers=self._headers)
         if response.status_code != 200:
             raise GeorefClientException(f'Error {response.status_code}: {response.text}')
         return response.json()
@@ -163,7 +169,7 @@ class GeorefClient:
         # Enviar POST
         url_segment = self.ENDPOINT_URL_SEGMENTS.get(endpoint, endpoint)
         url = f"{self.base_url}{url_segment}"
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=self._headers)
         if response.status_code != 200:
             raise GeorefClientException(f'Error {response.status_code}: {response.text}')
         
@@ -248,7 +254,7 @@ class GeorefClient:
         
         payload = {'ubicaciones': validated_queries}
         url = f"{self.base_url}ubicacion"
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=self._headers)
         if response.status_code != 200:
             raise GeorefClientException(f'Error {response.status_code}: {response.text}')
         

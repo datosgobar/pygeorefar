@@ -17,6 +17,16 @@ class TestGeorefClientInit:
         client = GeorefClient()
         assert client.base_url == 'https://apis.datos.gob.ar/georef/api/v2.0/'
     
+    def test_client_init_no_token(self):
+        """Test que sin token los headers están vacíos."""
+        client = GeorefClient()
+        assert client._headers == {}
+
+    def test_client_init_with_jwt_token(self):
+        """Test que con token se configura el header Authorization."""
+        client = GeorefClient(jwt_token='mi.token.jwt')
+        assert client._headers == {'Authorization': 'Bearer mi.token.jwt'}
+
     def test_endpoint_models_registered(self):
         """Test que todos los endpoints están registrados."""
         client = GeorefClient()
@@ -265,6 +275,38 @@ class TestEndpointURLSegments:
         client = GeorefClient()
         for endpoint in ['provincias', 'departamentos', 'municipios', 'localidades', 'calles']:
             assert endpoint not in client.ENDPOINT_URL_SEGMENTS
+
+
+class TestJWTToken:
+    """Tests para autenticación JWT opcional."""
+
+    def test_get_sends_authorization_header_when_token_set(self):
+        """Test que _get() envía el header Authorization cuando hay token."""
+        client = GeorefClient(jwt_token='mi.token.jwt')
+        with patch('requests.get') as mock_get:
+            mock_response = Mock()
+            mock_response.status_code = 200
+            mock_response.json.return_value = {'provincias': []}
+            mock_get.return_value = mock_response
+
+            client._get('provincias')
+
+            _, kwargs = mock_get.call_args
+            assert kwargs.get('headers') == {'Authorization': 'Bearer mi.token.jwt'}
+
+    def test_get_sends_no_authorization_header_without_token(self):
+        """Test que _get() no envía Authorization cuando no hay token."""
+        client = GeorefClient()
+        with patch('requests.get') as mock_get:
+            mock_response = Mock()
+            mock_response.status_code = 200
+            mock_response.json.return_value = {'provincias': []}
+            mock_get.return_value = mock_response
+
+            client._get('provincias')
+
+            _, kwargs = mock_get.call_args
+            assert kwargs.get('headers') == {}
 
 
 class TestPostMethods:

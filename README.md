@@ -20,6 +20,12 @@ from src.georef_client import GeorefClient
 client = GeorefClient()
 ```
 
+La API es de acceso libre sin autenticación. Para organismos de la Administración Pública Nacional que requieran mayor cuota de uso, la API soporta autenticación mediante JWT. Ver [documentación oficial](https://datosgobar.github.io/georef-ar-api/jwt-token/) para obtener las credenciales.
+
+```python
+client = GeorefClient(jwt_token='tu.token.jwt')
+```
+
 ### Búsquedas GET
 
 Cada endpoint expone un método `get_*` que acepta un diccionario de parámetros o una instancia de `Params` y devuelve una lista de instancias del modelo correspondiente.
