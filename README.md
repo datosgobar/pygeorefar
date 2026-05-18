@@ -227,10 +227,10 @@ Las contribuciones son bienvenidas. Por favor:
 
 ## Estado del proyecto
 
-- ✅ Fase 1: Bugs críticos arreglados
+- ✅ Fase 1: 10 bugs críticos corregidos (herencia de modelos, URLs, serialización, validación, packaging)
 - ✅ Fase 2: 15 endpoints GET implementados
 - ✅ Fase 3: 15 endpoints POST implementados
-- ✅ Fase 4: Tests unitarios (27 tests, 100% pass)
+- ✅ Fase 4: Tests unitarios (59 tests, 100% pass)
 - ✅ Fase 5: Documentación y packaging
 
 ### Próximas mejoras

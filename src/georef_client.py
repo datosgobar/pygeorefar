@@ -36,19 +36,30 @@ class GeorefClient:
         'establecimientos_educativos': EstablecimientoEducativo,
         'instituciones_universitarias': InstitucionUniversitaria,
     }
+
+    # Mapeo de claves internas a segmentos URL (para endpoints que requieren guiones)
+    ENDPOINT_URL_SEGMENTS = {
+        'gobiernos_locales': 'gobiernos-locales',
+        'localidades_censales': 'localidades-censales',
+        'fracciones_censales': 'fracciones-censales',
+        'radios_censales': 'radios-censales',
+        'establecimientos_educativos': 'establecimientos-educativos',
+        'instituciones_universitarias': 'instituciones-universitarias',
+    }
     
     def __init__(self):
         self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.0/'
         # TODO: agregar handler de TOKEN en env o como parametro    
 
     def _clean_params(self, params):
-        """Limpia los parámetros eliminando aquellos con valor None."""
+        """Serializa los parámetros usando dump_params(), que excluye None y convierte enteros a strings."""
         if params is None:
             return {}
-        return {k: v for k, v in dict(params).items() if v is not None}
+        return params.dump_params()
 
     def _get(self, endpoint, params=None):
-        url = f"{self.base_url}{endpoint}"
+        url_segment = self.ENDPOINT_URL_SEGMENTS.get(endpoint, endpoint)
+        url = f"{self.base_url}{url_segment}"
         response = requests.get(url, params=self._clean_params(params))
         if response.status_code != 200:
             raise GeorefClientException(f'Error {response.status_code}: {response.text}')
@@ -70,6 +81,14 @@ class GeorefClient:
         model = self.ENDPOINT_MODELS[endpoint]
         params = self._validate_params(params, model)
         response = self._get(endpoint, params=params)
+
+        # El endpoint 'ubicacion' devuelve un objeto único, no una lista
+        if endpoint == 'ubicacion':
+            obj = response.get('ubicacion')
+            if obj is None:
+                return []
+            return [model(**obj)]
+
         items = response.get(endpoint, [])
         return [model(**item) for item in items]
 
@@ -143,7 +162,8 @@ class GeorefClient:
         payload = {endpoint: validated_queries}
         
         # Enviar POST
-        url = f"{self.base_url}{endpoint}"
+        url_segment = self.ENDPOINT_URL_SEGMENTS.get(endpoint, endpoint)
+        url = f"{self.base_url}{url_segment}"
         response = requests.post(url, json=payload)
         if response.status_code != 200:
             raise GeorefClientException(f'Error {response.status_code}: {response.text}')

@@ -8,6 +8,7 @@ class FraccionCensal(UnidadTerritorial):
     """
     Modelo de datos para una fracción censal.
     """
+    nombre: Optional[str] = Field(None, description="Nombre de la fracción censal")
     provincia: Optional[Provincia] = Field(None, description="Provincia a la que pertenece")
     departamento: Optional[Departamento] = Field(None, description="Departamento a la que pertenece")
     

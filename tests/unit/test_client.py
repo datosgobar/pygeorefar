@@ -70,7 +70,25 @@ class TestCleanParams:
         params = Provincia.Params(nombre='Buenos Aires', max=None)
         result = client._clean_params(params)
         assert 'nombre' in result
-        # max estará None en el dict del modelo
+        assert 'max' not in result
+
+    def test_clean_params_converts_integers_to_strings(self):
+        """Test que convierte enteros a strings (Bug 4 fix)."""
+        client = GeorefClient()
+        params = Provincia.Params(max=10, inicio=5)
+        result = client._clean_params(params)
+        assert result['max'] == '10'
+        assert result['inicio'] == '5'
+        assert isinstance(result['max'], str)
+        assert isinstance(result['inicio'], str)
+
+    def test_clean_params_uses_dump_params(self):
+        """Test que _clean_params delega en dump_params() del modelo."""
+        client = GeorefClient()
+        params = Provincia.Params(nombre='Córdoba', max=3)
+        result = client._clean_params(params)
+        # dump_params excluye None y convierte int a str
+        assert result == {'nombre': 'Córdoba', 'max': '3'}
 
 
 class TestGetMethods:
@@ -81,6 +99,32 @@ class TestGetMethods:
         client = GeorefClient()
         with pytest.raises(ValueError, match="no soportado"):
             client._get_items('invalid_endpoint')
+
+    def test_get_georef_inversa_returns_single_ubicacion(self):
+        """Test que get_georef_inversa parsea objeto único de la API (Bug 2 fix)."""
+        client = GeorefClient()
+        mock_response = {
+            "ubicacion": {
+                "departamento": {"id": "06", "nombre": "Buenos Aires"},
+                "provincia": {"id": "06", "nombre": "Buenos Aires"},
+                "municipio": None,
+                "lat": -34.6,
+                "lon": -58.4,
+            }
+        }
+        with patch.object(client, '_get', return_value=mock_response):
+            result = client.get_georef_inversa({'lat': -34.6, 'lon': -58.4})
+        assert len(result) == 1
+        assert result[0].lat == -34.6
+        assert result[0].lon == -58.4
+
+    def test_get_georef_inversa_returns_empty_when_no_ubicacion(self):
+        """Test que get_georef_inversa retorna lista vacía si la respuesta no tiene 'ubicacion'."""
+        client = GeorefClient()
+        mock_response = {}
+        with patch.object(client, '_get', return_value=mock_response):
+            result = client.get_georef_inversa({'lat': -34.6, 'lon': -58.4})
+        assert result == []
     
     def test_get_provincias_exists(self):
         """Test que método get_provincias existe."""
@@ -100,6 +144,127 @@ class TestGetMethods:
         ]
         for method in expected_methods:
             assert hasattr(client, method), f"Falta método {method}"
+
+
+class TestEndpointURLSegments:
+    """Tests para el mapeo de endpoints a segmentos URL con guiones (Bug 3)."""
+
+    EXPECTED_SEGMENTS = {
+        'gobiernos_locales': 'gobiernos-locales',
+        'localidades_censales': 'localidades-censales',
+        'fracciones_censales': 'fracciones-censales',
+        'radios_censales': 'radios-censales',
+        'establecimientos_educativos': 'establecimientos-educativos',
+        'instituciones_universitarias': 'instituciones-universitarias',
+    }
+
+    def test_endpoint_url_segments_contains_all_six_mappings(self):
+        """Test que ENDPOINT_URL_SEGMENTS contiene los 6 mapeos con guiones."""
+        client = GeorefClient()
+        for key, expected_segment in self.EXPECTED_SEGMENTS.items():
+            assert key in client.ENDPOINT_URL_SEGMENTS, f"Falta clave '{key}' en ENDPOINT_URL_SEGMENTS"
+            assert client.ENDPOINT_URL_SEGMENTS[key] == expected_segment, (
+                f"Segmento incorrecto para '{key}': "
+                f"esperado '{expected_segment}', obtenido '{client.ENDPOINT_URL_SEGMENTS[key]}'"
+            )
+
+    def test_endpoint_url_segments_uses_hyphens_not_underscores(self):
+        """Test que los segmentos URL usan guiones, no guiones bajos."""
+        client = GeorefClient()
+        for key, segment in client.ENDPOINT_URL_SEGMENTS.items():
+            assert '_' not in segment, (
+                f"El segmento URL para '{key}' contiene guión bajo: '{segment}'"
+            )
+            assert '-' in segment, (
+                f"El segmento URL para '{key}' no contiene guión: '{segment}'"
+            )
+
+    @pytest.mark.parametrize("endpoint,expected_segment", [
+        ('gobiernos_locales', 'gobiernos-locales'),
+        ('localidades_censales', 'localidades-censales'),
+        ('fracciones_censales', 'fracciones-censales'),
+        ('radios_censales', 'radios-censales'),
+        ('establecimientos_educativos', 'establecimientos-educativos'),
+        ('instituciones_universitarias', 'instituciones-universitarias'),
+    ])
+    def test_get_uses_hyphen_url_segment(self, endpoint, expected_segment):
+        """Test que _get() construye la URL con el segmento correcto (con guiones)."""
+        client = GeorefClient()
+        with patch('requests.get') as mock_get:
+            mock_response = Mock()
+            mock_response.status_code = 200
+            mock_response.json.return_value = {endpoint: []}
+            mock_get.return_value = mock_response
+
+            client._get(endpoint)
+
+            called_url = mock_get.call_args[0][0]
+            assert expected_segment in called_url, (
+                f"URL construida para '{endpoint}' no contiene '{expected_segment}': {called_url}"
+            )
+            assert endpoint.replace('-', '_') not in called_url or expected_segment in called_url
+
+    def test_endpoints_without_hyphens_use_key_directly(self):
+        """Test que endpoints sin guiones (provincias, departamentos, etc.) usan la clave directamente."""
+        client = GeorefClient()
+        plain_endpoints = ['provincias', 'departamentos', 'municipios', 'localidades', 'calles', 'asentamientos']
+        for endpoint in plain_endpoints:
+            assert endpoint not in client.ENDPOINT_URL_SEGMENTS, (
+                f"El endpoint '{endpoint}' no debería estar en ENDPOINT_URL_SEGMENTS"
+            )
+
+
+class TestEndpointURLSegments:
+    """Tests para el mapeo de endpoints a segmentos URL con guiones (Bug 3)."""
+
+    EXPECTED_SEGMENTS = {
+        'gobiernos_locales': 'gobiernos-locales',
+        'localidades_censales': 'localidades-censales',
+        'fracciones_censales': 'fracciones-censales',
+        'radios_censales': 'radios-censales',
+        'establecimientos_educativos': 'establecimientos-educativos',
+        'instituciones_universitarias': 'instituciones-universitarias',
+    }
+
+    def test_endpoint_url_segments_contains_all_six_mappings(self):
+        """Test que ENDPOINT_URL_SEGMENTS contiene los 6 mapeos con guiones."""
+        client = GeorefClient()
+        for key, expected_segment in self.EXPECTED_SEGMENTS.items():
+            assert key in client.ENDPOINT_URL_SEGMENTS
+            assert client.ENDPOINT_URL_SEGMENTS[key] == expected_segment
+
+    def test_endpoint_url_segments_uses_hyphens_not_underscores(self):
+        """Test que los segmentos URL usan guiones, no guiones bajos."""
+        client = GeorefClient()
+        for key, segment in client.ENDPOINT_URL_SEGMENTS.items():
+            assert '_' not in segment
+            assert '-' in segment
+
+    @pytest.mark.parametrize("endpoint,expected_segment", [
+        ('gobiernos_locales', 'gobiernos-locales'),
+        ('localidades_censales', 'localidades-censales'),
+        ('fracciones_censales', 'fracciones-censales'),
+        ('radios_censales', 'radios-censales'),
+        ('establecimientos_educativos', 'establecimientos-educativos'),
+        ('instituciones_universitarias', 'instituciones-universitarias'),
+    ])
+    def test_get_uses_hyphen_url_segment(self, endpoint, expected_segment):
+        """Test que _get() construye la URL con el segmento correcto (con guiones)."""
+        client = GeorefClient()
+        with patch('requests.get') as mock_get:
+            mock_response = Mock()
+            mock_response.status_code = 200
+            mock_response.json.return_value = {endpoint: []}
+            mock_get.return_value = mock_response
+            client._get(endpoint)
+            called_url = mock_get.call_args[0][0]
+            assert expected_segment in called_url
+
+    def test_plain_endpoints_not_in_url_segments(self):
+        """Test que endpoints simples no están en ENDPOINT_URL_SEGMENTS."""
+        client = GeorefClient()
+        for endpoint in ['provincias', 'departamentos', 'municipios', 'localidades', 'calles']:
+            assert endpoint not in client.ENDPOINT_URL_SEGMENTS
 
 
 class TestPostMethods:

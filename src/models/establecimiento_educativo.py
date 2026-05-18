@@ -3,6 +3,7 @@ from typing import Optional
 from .provincia import Provincia
 from .departamento import Departamento
 from .punto import Punto
+from .params import BaseParams
 
 class EstablecimientoEducativo(BaseModel):
     """
@@ -17,17 +18,8 @@ class EstablecimientoEducativo(BaseModel):
     gestion: Optional[str] = Field(None, description="Tipo de gestión (Estatal/Privada)")
     centroide: Optional[Punto] = Field(None, description="Coordenadas geográficas")
     
-    class Params(BaseModel):
+    class Params(BaseParams):
         """Parámetros de consulta para buscar establecimientos educativos."""
-        id: Optional[str] = Field(None, description="Filtrar por ID")
-        nombre: Optional[str] = Field(None, description="Filtrar por nombre")
         provincia: Optional[str] = Field(None, description="Filtrar por provincia")
         departamento: Optional[str] = Field(None, description="Filtrar por departamento")
         gestion: Optional[str] = Field(None, description="Filtrar por tipo de gestión")
-        orden: Optional[str] = Field(None, description="Campo para ordenar")
-        aplanar: Optional[bool] = Field(None, description="Aplanar resultado")
-        campos: Optional[str] = Field(None, description="Campos a incluir")
-        max: Optional[int] = Field(None, description="Máximo de resultados")
-        inicio: Optional[int] = Field(None, description="Inicio de paginación")
-        exacto: Optional[bool] = Field(None, description="Búsqueda exacta")
-        formato: Optional[str] = Field(None, description="Formato de respuesta")

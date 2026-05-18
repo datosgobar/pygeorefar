@@ -79,3 +79,67 @@ class TestAsentamientosEndpoint:
         """Test obtener asentamientos."""
         result = client.get_asentamientos({'max': 5})
         assert isinstance(result, list)
+
+
+@pytest.mark.integration
+class TestHyphenEndpoints:
+    """Tests de integración para endpoints que requieren guiones en la URL (Bug 3)."""
+
+    @pytest.fixture(scope="class")
+    def client(self):
+        return GeorefClient()
+
+    def test_get_gobiernos_locales(self, client):
+        """Test que get_gobiernos_locales no retorna 404 (URL con guiones)."""
+        result = client.get_gobiernos_locales({'max': 3})
+        assert isinstance(result, list)
+
+    def test_get_localidades_censales(self, client):
+        """Test que get_localidades_censales no retorna 404."""
+        result = client.get_localidades_censales({'max': 3})
+        assert isinstance(result, list)
+
+    def test_get_fracciones_censales(self, client):
+        """Test que get_fracciones_censales no retorna 404."""
+        result = client.get_fracciones_censales({'max': 3})
+        assert isinstance(result, list)
+
+    def test_get_radios_censales(self, client):
+        """Test que get_radios_censales no retorna 404."""
+        result = client.get_radios_censales({'max': 3})
+        assert isinstance(result, list)
+
+    def test_get_establecimientos_educativos(self, client):
+        """Test que get_establecimientos_educativos no retorna 404."""
+        result = client.get_establecimientos_educativos({'max': 3})
+        assert isinstance(result, list)
+
+    def test_get_instituciones_universitarias(self, client):
+        """Test que get_instituciones_universitarias no retorna 404."""
+        result = client.get_instituciones_universitarias({'max': 3})
+        assert isinstance(result, list)
+
+
+@pytest.mark.integration
+class TestGeoreferenciaInversa:
+    """Tests de integración para georreferencia inversa (Bug 2)."""
+
+    @pytest.fixture(scope="class")
+    def client(self):
+        return GeorefClient()
+
+    def test_get_georef_inversa_returns_ubicacion(self, client):
+        """Test que get_georef_inversa retorna una Ubicacion válida."""
+        result = client.get_georef_inversa({'lat': -34.60, 'lon': -58.43})
+        assert isinstance(result, list)
+        assert len(result) == 1
+        assert result[0].provincia is not None
+
+    def test_get_georef_inversa_rosario(self, client):
+        """Test georreferencia inversa para coordenadas de Rosario."""
+        result = client.get_georef_inversa({'lat': -32.88, 'lon': -60.70})
+        assert isinstance(result, list)
+        assert len(result) == 1
+        ubicacion = result[0]
+        assert ubicacion.provincia is not None
+        assert 'santa fe' in ubicacion.provincia.nombre.lower()

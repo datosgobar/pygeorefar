@@ -43,11 +43,6 @@ setup(
             "mypy>=0.950",
         ],
     },
-    entry_points={
-        "console_scripts": [
-            "pygeorefar=src.cli:main",
-        ],
-    },
     include_package_data=True,
     keywords="georef argentina geographic data api client",
     project_urls={

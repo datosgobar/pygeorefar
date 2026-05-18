@@ -36,16 +36,9 @@ class BaseParams(BaseModel):
             elif not isinstance(value, str):
                 raise ValueError("campos debe ser una cadena de texto, lista o elemento de Campos")
 
-            class_name = cls.__qualname__.split('.')[0]
-            try:
-                parent_class = globals()[class_name]
-            except KeyError:
-                import sys
-                current_module = sys.modules[cls.__module__]
-                parent_class = getattr(current_module, class_name)
             valid_fields = set()
 
-            for base in parent_class.__mro__:
+            for base in cls.__mro__:
                 if hasattr(base, 'model_fields'):
                     valid_fields.update(base.model_fields.keys())
 
