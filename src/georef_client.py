@@ -49,7 +49,6 @@ class GeorefClient:
     
     def __init__(self):
         self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.0/'
-        # TODO: agregar handler de TOKEN en env o como parametro    
 
     def _clean_params(self, params):
         """Serializa los parámetros usando dump_params(), que excluye None y convierte enteros a strings."""
