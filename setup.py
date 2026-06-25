@@ -10,7 +10,7 @@ with open("requirements.txt", "r", encoding="utf-8") as fh:
 
 setup(
     name="pygeorefar",
-    version="0.1.0",
+    version="0.1.1",
     author="Datos de la Nación",
     author_email="datosargentina@jefatura.gob.ar",
     description="Cliente Python para API Georef Argentina V2",

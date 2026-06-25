@@ -53,7 +53,7 @@ class GeorefClient:
             jwt_token: Token JWT opcional para organismos de la APN que requieran
                        mayor cuota de uso. Ver https://datosgobar.github.io/georef-ar-api/jwt-token/
         """
-        self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.0/'
+        self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.1/'
         self._headers = {'Authorization': f'Bearer {jwt_token}'} if jwt_token else {}
 
     def _clean_params(self, params):
