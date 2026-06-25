@@ -142,47 +142,83 @@ class GeorefClient:
     def get_georef_inversa(self, params = None):
         return self._get_items('ubicacion', params)
     
-    def _post_bulk(self, endpoint, queries, model_class):
+    # Límites de la API para POST en lote (ver docs de georef-ar-api).
+    BATCH_MAX_QUERIES = 1000
+    BATCH_MAX_SUM_OF_MAX = 5000
+
+    def _chunk_queries(self, queries):
         """
-        Método genérico para realizar búsquedas en lote (POST).
-        
+        Divide la lista de queries en lotes que respetan los límites de la API:
+        hasta BATCH_MAX_QUERIES consultas por lote y suma del parámetro 'max' no
+        mayor a BATCH_MAX_SUM_OF_MAX. Imprescindible para volúmenes grandes: un
+        único POST con miles de consultas es rechazado por la API.
+        """
+        batches = []
+        current = []
+        count = 0
+        sum_max = 0
+        for query in queries:
+            q_max = 0
+            if isinstance(query, dict) and query.get('max') is not None:
+                try:
+                    q_max = int(query['max'])
+                except (TypeError, ValueError):
+                    q_max = 0
+                if q_max < 0:
+                    q_max = 0
+            exceeds_count = count + 1 > self.BATCH_MAX_QUERIES
+            exceeds_sum = q_max > 0 and sum_max + q_max > self.BATCH_MAX_SUM_OF_MAX
+            if current and (exceeds_count or exceeds_sum):
+                batches.append(current)
+                current, count, sum_max = [], 0, 0
+            current.append(query)
+            count += 1
+            sum_max += q_max
+        if current:
+            batches.append(current)
+        return batches
+
+    def _post_bulk(self, endpoint, queries, model_class, on_progress=None):
+        """
+        Método genérico para búsquedas en lote (POST). Trocea automáticamente en
+        lotes que respetan los límites de la API y concatena los resultados en el
+        orden original.
+
         Args:
             endpoint: Nombre del endpoint (ej: 'provincias')
             queries: Lista de diccionarios con parámetros de búsqueda
             model_class: Clase del modelo asociado (ej: Provincia)
-        
+            on_progress: callback opcional on_progress(hechas, total), una vez por lote
+
         Returns:
-            Lista de resultados por cada query
+            Lista de resultados (una lista de modelos por cada query enviada)
         """
         if endpoint not in self.ENDPOINT_MODELS:
             raise ValueError(f"Endpoint '{endpoint}' no soportado.")
-        
+
         # Validar cada query
         validated_queries = []
         for query in queries:
             params = self._validate_params(query, model_class)
             validated_queries.append(params.model_dump(exclude_none=True) if params else {})
-        
-        # Preparar payload
-        payload = {endpoint: validated_queries}
-        
-        # Enviar POST
+
         url_segment = self.ENDPOINT_URL_SEGMENTS.get(endpoint, endpoint)
         url = f"{self.base_url}{url_segment}"
-        response = requests.post(url, json=payload, headers=self._headers)
-        if response.status_code != 200:
-            raise GeorefClientException(f'Error {response.status_code}: {response.text}')
-        
-        response_data = response.json()
-        
-        # Parsear resultados
+
         all_results = []
-        if 'resultados' in response_data:
-            for result in response_data['resultados']:
+        total = len(validated_queries)
+        done = 0
+        for batch in self._chunk_queries(validated_queries):
+            response = requests.post(url, json={endpoint: batch}, headers=self._headers)
+            if response.status_code != 200:
+                raise GeorefClientException(f'Error {response.status_code}: {response.text}')
+            for result in response.json().get('resultados', []):
                 items = result.get(endpoint, [])
-                parsed_items = [model_class(**item) for item in items]
-                all_results.append(parsed_items)
-        
+                all_results.append([model_class(**item) for item in items])
+            done += len(batch)
+            if on_progress is not None:
+                on_progress(done, total)
+
         return all_results
     
     # Métodos POST para búsquedas en lote
@@ -242,28 +278,29 @@ class GeorefClient:
         """POST búsqueda en lote de instituciones universitarias."""
         return self._post_bulk('instituciones_universitarias', queries, InstitucionUniversitaria)
     
-    def post_ubicacion(self, queries):
-        """POST georreferencia inversa en lote para puntos."""
-        # Este endpoint es especial - usa lat/lon en lugar de params genéricos
-        # Validar que cada query tenga lat/lon
+    def post_ubicacion(self, queries, on_progress=None):
+        """POST georreferencia inversa en lote para puntos (troceado por lotes)."""
+        # Este endpoint es especial - usa lat/lon en lugar de params genéricos.
         validated_queries = []
         for query in queries:
             if not isinstance(query, dict) or 'lat' not in query or 'lon' not in query:
                 raise ValueError("Cada query debe tener 'lat' y 'lon'")
             validated_queries.append(query)
-        
-        payload = {'ubicaciones': validated_queries}
+
         url = f"{self.base_url}ubicacion"
-        response = requests.post(url, json=payload, headers=self._headers)
-        if response.status_code != 200:
-            raise GeorefClientException(f'Error {response.status_code}: {response.text}')
-        
-        response_data = response.json()
         all_results = []
-        if 'resultados' in response_data:
-            for result in response_data['resultados']:
+        total = len(validated_queries)
+        done = 0
+        for batch in self._chunk_queries(validated_queries):
+            response = requests.post(url, json={'ubicaciones': batch}, headers=self._headers)
+            if response.status_code != 200:
+                raise GeorefClientException(f'Error {response.status_code}: {response.text}')
+            for result in response.json().get('resultados', []):
                 all_results.append(Ubicacion(**result.get('ubicacion', {})))
-        
+            done += len(batch)
+            if on_progress is not None:
+                on_progress(done, total)
+
         return all_results
     
 class GeorefClientException(Exception):
