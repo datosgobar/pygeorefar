@@ -24,6 +24,8 @@ class DireccionNormalizada(BaseModel):
 
     class Params(BaseParams):
         """Parámetros para buscar direcciones."""
+        id: None = Field(None, description="No soportado por /direcciones")
+        nombre: None = Field(None, description="No soportado por la API por /direcciones")
         direccion: str = Field(..., description="Dirección a normalizar")
         provincia: Optional[str] = Field(None, description="Provincia (filtro)")
         departamento: Optional[str] = Field(None, description="Departamento (filtro)")

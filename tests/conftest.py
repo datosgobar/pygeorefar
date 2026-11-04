@@ -4,9 +4,9 @@ Configuración y fixtures para tests de pygeorefar.
 
 import pytest
 from unittest.mock import Mock, patch
-from src.georef_client import GeorefClient
-from src.models.provincia import Provincia
-from src.models.departamento import Departamento
+from pygeorefar.georef_client import GeorefClient
+from pygeorefar.models.provincia import Provincia
+from pygeorefar.models.departamento import Departamento
 
 
 @pytest.fixture
@@ -121,7 +121,7 @@ def mock_bulk_response():
 @pytest.fixture
 def mock_requests_get(mock_provincia_response):
     """Fixture: mock de requests.get."""
-    with patch('src.georef_client.requests.get') as mock_get:
+    with patch('pygeorefar.georef_client.requests.get') as mock_get:
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.json.return_value = mock_provincia_response
@@ -132,7 +132,7 @@ def mock_requests_get(mock_provincia_response):
 @pytest.fixture
 def mock_requests_post(mock_bulk_response):
     """Fixture: mock de requests.post."""
-    with patch('src.georef_client.requests.post') as mock_post:
+    with patch('pygeorefar.georef_client.requests.post') as mock_post:
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.json.return_value = mock_bulk_response

@@ -1,19 +1,21 @@
+import warnings
+
 import requests
-from src.models.provincia import Provincia
-from src.models.departamento import Departamento
-from src.models.municipio import Municipio
-from src.models.localidad import Localidad
-from src.models.localidad_censal import LocalidadCensal
-from src.models.calle import Calle
-from src.models.asentamiento import Asentamiento
-from src.models.ubicacion import Ubicacion
-from src.models.gobierno_local import GobiernoLocal
-from src.models.aglomerado import Aglomerado
-from src.models.fraccion_censal import FraccionCensal
-from src.models.radio_censal import RadioCensal
-from src.models.direccion_normalizada import DireccionNormalizada
-from src.models.establecimiento_educativo import EstablecimientoEducativo
-from src.models.institucion_universitaria import InstitucionUniversitaria
+from .models.provincia import Provincia
+from .models.departamento import Departamento
+from .models.municipio import Municipio
+from .models.localidad import Localidad
+from .models.localidad_censal import LocalidadCensal
+from .models.calle import Calle
+from .models.asentamiento import Asentamiento
+from .models.ubicacion import Ubicacion
+from .models.gobierno_local import GobiernoLocal
+from .models.aglomerado import Aglomerado
+from .models.fraccion_censal import FraccionCensal
+from .models.radio_censal import RadioCensal
+from .models.direccion_normalizada import DireccionNormalizada
+from .models.establecimiento_educativo import EstablecimientoEducativo
+from .models.institucion_universitaria import InstitucionUniversitaria
 
 class GeorefClient:
     """Cliente base para la API Georef."""
@@ -47,28 +49,51 @@ class GeorefClient:
         'instituciones_universitarias': 'instituciones-universitarias',
     }
     
-    def __init__(self, jwt_token: str = None):
+    DEFAULT_BASE_URL = 'https://apis.datos.gob.ar/georef/api/v2.0/'
+
+    def __init__(self, jwt_token: str = None, base_url: str = DEFAULT_BASE_URL, timeout: float = 30):
         """
         Args:
             jwt_token: Token JWT opcional para organismos de la APN que requieran
                        mayor cuota de uso. Ver https://datosgobar.github.io/georef-ar-api/jwt-token/
+            base_url: URL base de la API (por ejemplo, .../api/v2.1/ o una instancia propia).
+            timeout: Timeout en segundos para cada request.
         """
-        self.base_url = 'https://apis.datos.gob.ar/georef/api/v2.0/'
+        self.base_url = base_url if base_url.endswith('/') else base_url + '/'
+        self.timeout = timeout
         self._headers = {'Authorization': f'Bearer {jwt_token}'} if jwt_token else {}
 
     def _clean_params(self, params):
-        """Serializa los parámetros usando dump_params(), que excluye None y convierte enteros a strings."""
+        """Serializa los parámetros con dump_params() (omite None y False, True como "true")."""
         if params is None:
             return {}
         return params.dump_params()
 
-    def _get(self, endpoint, params=None):
-        url_segment = self.ENDPOINT_URL_SEGMENTS.get(endpoint, endpoint)
-        url = f"{self.base_url}{url_segment}"
-        response = requests.get(url, params=self._clean_params(params), headers=self._headers)
+    def _url(self, endpoint):
+        return f"{self.base_url}{self.ENDPOINT_URL_SEGMENTS.get(endpoint, endpoint)}"
+
+    def _handle(self, response):
         if response.status_code != 200:
-            raise GeorefClientException(f'Error {response.status_code}: {response.text}')
+            try:
+                errores = response.json().get('errores')
+            except ValueError:
+                errores = None
+            raise GeorefClientException(f'Error {response.status_code}: {response.text}',
+                                        status_code=response.status_code, errores=errores)
+        if response.headers.get('Deprecation') == 'true':
+            warnings.warn(f"Georef: {response.headers.get('Warning', 'endpoint obsoleto')}",
+                          DeprecationWarning, stacklevel=5)
         return response.json()
+
+    def _get(self, endpoint, params=None):
+        response = requests.get(self._url(endpoint), params=self._clean_params(params),
+                                headers=self._headers, timeout=self.timeout)
+        return self._handle(response)
+
+    def _post(self, endpoint, payload):
+        response = requests.post(self._url(endpoint), json=payload,
+                                 headers=self._headers, timeout=self.timeout)
+        return self._handle(response)
 
     def _validate_params(self, params, model):
         if params is None:
@@ -161,19 +186,9 @@ class GeorefClient:
         validated_queries = []
         for query in queries:
             params = self._validate_params(query, model_class)
-            validated_queries.append(params.model_dump(exclude_none=True) if params else {})
-        
-        # Preparar payload
-        payload = {endpoint: validated_queries}
-        
-        # Enviar POST
-        url_segment = self.ENDPOINT_URL_SEGMENTS.get(endpoint, endpoint)
-        url = f"{self.base_url}{url_segment}"
-        response = requests.post(url, json=payload, headers=self._headers)
-        if response.status_code != 200:
-            raise GeorefClientException(f'Error {response.status_code}: {response.text}')
-        
-        response_data = response.json()
+            validated_queries.append(params.dump_params() if params else {})
+
+        response_data = self._post(endpoint, {endpoint: validated_queries})
         
         # Parsear resultados
         all_results = []
@@ -244,21 +259,9 @@ class GeorefClient:
     
     def post_ubicacion(self, queries):
         """POST georreferencia inversa en lote para puntos."""
-        # Este endpoint es especial - usa lat/lon en lugar de params genéricos
-        # Validar que cada query tenga lat/lon
-        validated_queries = []
-        for query in queries:
-            if not isinstance(query, dict) or 'lat' not in query or 'lon' not in query:
-                raise ValueError("Cada query debe tener 'lat' y 'lon'")
-            validated_queries.append(query)
-        
-        payload = {'ubicaciones': validated_queries}
-        url = f"{self.base_url}ubicacion"
-        response = requests.post(url, json=payload, headers=self._headers)
-        if response.status_code != 200:
-            raise GeorefClientException(f'Error {response.status_code}: {response.text}')
-        
-        response_data = response.json()
+        # El body usa la clave 'ubicaciones' y cada resultado trae un objeto único.
+        validated_queries = [self._validate_params(q, Ubicacion).dump_params() for q in queries]
+        response_data = self._post('ubicacion', {'ubicaciones': validated_queries})
         all_results = []
         if 'resultados' in response_data:
             for result in response_data['resultados']:
@@ -267,9 +270,11 @@ class GeorefClient:
         return all_results
     
 class GeorefClientException(Exception):
-    def __init__(self, message):
+    def __init__(self, message, status_code=None, errores=None):
         super().__init__(message)
         self.message = message
+        self.status_code = status_code
+        self.errores = errores  # lista 'errores' de la respuesta de la API, si la hay
 
     def __str__(self):
         return f'GeorefClientException: {self.message}'

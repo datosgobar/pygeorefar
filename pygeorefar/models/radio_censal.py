@@ -17,6 +17,7 @@ class RadioCensal(UnidadTerritorial):
     
     class Params(UnidadTerritorial.Params):
         """Parámetros de consulta para buscar radios censales."""
+        nombre: None = Field(None, description="No soportado por la API para este endpoint")
         provincia: Optional[str] = Field(None, description="Nombre o ID de la provincia")
         departamento: Optional[str] = Field(None, description="Nombre o ID del departamento")
         fraccion_censal: Optional[str] = Field(None, description="Nombre o ID de la fracción censal")

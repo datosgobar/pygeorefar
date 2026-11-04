@@ -14,5 +14,5 @@ class Departamento(UnidadTerritorial):
         return super().__str__()
     
     class Params(UnidadTerritorial.Params):
-        """Parámetros de consulta para buscar municipios."""
-        provincia: Optional[str] = Field(None, description="ID de la provincia a la que pertenece el municipio")
+        """Parámetros de consulta para buscar departamentos."""
+        provincia: Optional[str] = Field(None, description="ID o nombre de la provincia a la que pertenece el departamento")

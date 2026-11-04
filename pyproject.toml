@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pygeorefar"
+version = "0.1.0"
+description = "Cliente Python no oficial para la API Georef Argentina (v2)"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Alen Carbajal" }]
+requires-python = ">=3.9"
+dependencies = [
+    "pydantic>=2.11.5",
+    "requests>=2.32.3",
+]
+keywords = ["georef", "argentina", "geographic", "api", "client"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-cov>=3.0", "build"]
+
+[project.urls]
+Source = "https://github.com/AlenCarbajal/pygeorefar"
+Issues = "https://github.com/AlenCarbajal/pygeorefar/issues"
+"API Georef" = "https://apis.datos.gob.ar/georef"
+
+[tool.setuptools.packages.find]
+include = ["pygeorefar*"]

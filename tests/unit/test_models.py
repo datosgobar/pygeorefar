@@ -4,26 +4,27 @@ Tests unitarios para modelos Pydantic de pygeorefar.
 
 import pytest
 from pydantic import ValidationError
-from src.models.provincia import Provincia
-from src.models.departamento import Departamento
-from src.models.municipio import Municipio
-from src.models.localidad import Localidad
-from src.models.calle import Calle
-from src.models.asentamiento import Asentamiento
-from src.models.ubicacion import Ubicacion
-from src.models.fraccion_censal import FraccionCensal
-from src.models.radio_censal import RadioCensal
-from src.models.establecimiento_educativo import EstablecimientoEducativo
-from src.models.institucion_universitaria import InstitucionUniversitaria
+from pygeorefar.models.provincia import Provincia
+from pygeorefar.models.departamento import Departamento
+from pygeorefar.models.municipio import Municipio
+from pygeorefar.models.localidad import Localidad
+from pygeorefar.models.calle import Calle
+from pygeorefar.models.asentamiento import Asentamiento
+from pygeorefar.models.ubicacion import Ubicacion
+from pygeorefar.models.fraccion_censal import FraccionCensal
+from pygeorefar.models.radio_censal import RadioCensal
+from pygeorefar.models.establecimiento_educativo import EstablecimientoEducativo
+from pygeorefar.models.institucion_universitaria import InstitucionUniversitaria
 
 
 class TestProvinciaModel:
     """Tests para modelo Provincia."""
     
-    def test_provincia_required_fields(self):
-        """Test que Provincia requiere campos obligatorios."""
-        with pytest.raises(ValidationError):
-            Provincia()
+    def test_nested_partial_fields(self):
+        """Con campos parciales (ej. 'provincia.nombre') la entidad anidada llega sin id."""
+        dept = Departamento(id='30015', provincia={'nombre': 'Entre Ríos'})
+        assert dept.provincia.nombre == 'Entre Ríos'
+        assert dept.provincia.id is None
     
     def test_provincia_minimal(self):
         """Test crear Provincia con campos mínimos."""
@@ -120,11 +121,23 @@ class TestModelParamsValidation:
         params = Provincia.Params(max=10)
         assert params.model_dump()['max'] == 10
     
-    def test_params_invalid_max_zero(self):
-        """Test que max cero es aceptado (opcional)."""
-        # max=0 es técnicamente válido en Pydantic, pero la API lo rechazaría
-        params = Provincia.Params(max=0)
-        assert params.model_dump()['max'] == 0
+    @pytest.mark.parametrize("kwargs", [{'max': 0}, {'max': 5001}, {'inicio': -1}])
+    def test_params_out_of_range(self, kwargs):
+        """max debe estar entre 1 y 5000 e inicio no puede ser negativo (límites de la API)."""
+        with pytest.raises(ValidationError):
+            Provincia.Params(**kwargs)
+
+    def test_params_unknown_rejected(self):
+        """Parámetros que la API no acepta se rechazan antes del request."""
+        with pytest.raises(ValidationError):
+            Localidad.Params(municipio='Rosario')
+        with pytest.raises(ValidationError):
+            FraccionCensal.Params(nombre='x')
+        with pytest.raises(ValidationError):
+            Ubicacion.Params(lat=-34.6, lon=-58.4, max=1)
+
+    def test_localidad_gobierno_local(self):
+        assert Localidad.Params(gobierno_local='Rosario').dump_params() == {'gobierno_local': 'Rosario'}
 
 
 class TestUbicacionModel:
@@ -150,7 +163,7 @@ class TestUbicacionModel:
         assert ubicacion.lon == -58.381592
         assert ubicacion.departamento is None
         assert ubicacion.provincia is None
-        assert ubicacion.municipio is None
+        assert ubicacion.gobierno_local is None
 
 
 class TestFraccionCensalModel:
@@ -202,15 +215,8 @@ class TestEstablecimientoEducativoParams:
         """Test que dump_params() está disponible vía herencia de BaseParams."""
         params = EstablecimientoEducativo.Params(max=5)
         result = params.dump_params()
-        assert result['max'] == '5'
-        assert isinstance(result['max'], str)
+        assert result['max'] == 5
 
-    def test_integers_converted_to_strings(self):
-        """Test que enteros se convierten a strings en dump_params."""
-        params = EstablecimientoEducativo.Params(max=10, inicio=20)
-        result = params.dump_params()
-        assert result['max'] == '10'
-        assert result['inicio'] == '20'
 
     def test_specific_fields_available(self):
         """Test que campos específicos del modelo están disponibles."""
@@ -237,8 +243,7 @@ class TestInstitucionUniversitariaParams:
         """Test que dump_params() está disponible vía herencia de BaseParams."""
         params = InstitucionUniversitaria.Params(max=3)
         result = params.dump_params()
-        assert result['max'] == '3'
-        assert isinstance(result['max'], str)
+        assert result['max'] == 3
 
     def test_specific_fields_available(self):
         """Test que campos específicos del modelo están disponibles."""
@@ -250,24 +255,19 @@ class TestInstitucionUniversitariaParams:
         assert params.gestion == 'Estatal'
 
 
-class TestValidateCampos:
-    """Tests para validate_campos en BaseParams (Bug 6: usa cls.__mro__ en lugar de globals())."""
+class TestCampos:
+    """La API exige 'campos' como un único string separado por comas."""
 
-    def test_validate_campos_from_external_context(self):
-        """Test que validate_campos no lanza KeyError desde contexto externo."""
-        # Antes del fix, esto lanzaba KeyError porque globals() no tenía 'Provincia'
-        params = Provincia.Params(campos='id,nombre')
-        assert params.campos == ['id', 'nombre']
+    def test_campos_string_kept(self):
+        assert Provincia.Params(campos='id,centroide').dump_params() == {'campos': 'id,centroide'}
 
-    def test_validate_campos_establecimiento(self):
-        """Test que validate_campos funciona en subclases con BaseParams."""
-        params = EstablecimientoEducativo.Params(campos='id,nombre')
-        assert params.campos == ['id', 'nombre']
+    def test_campos_list_joined(self):
+        params = EstablecimientoEducativo.Params(campos=['id', 'provincia.nombre'])
+        assert params.dump_params() == {'campos': 'id,provincia.nombre'}
 
-    def test_validate_campos_invalid_raises(self):
-        """Test que campos inválidos siguen lanzando ValueError."""
-        with pytest.raises(Exception):
-            Provincia.Params(campos='campo_inexistente')
+    def test_campos_enum(self):
+        from pygeorefar.models.custom_types import Campos
+        assert Provincia.Params(campos=Campos.COMPLETO).dump_params() == {'campos': 'completo'}
 
     def test_validate_campos_none_accepted(self):
         """Test que campos=None es aceptado sin error."""

@@ -4,9 +4,9 @@ Tests unitarios para GeorefClient (sin HTTP real).
 
 import pytest
 from unittest.mock import patch, Mock
-from src.georef_client import GeorefClient, GeorefClientException
-from src.models.provincia import Provincia
-from src.models.departamento import Departamento
+from pygeorefar.georef_client import GeorefClient, GeorefClientException
+from pygeorefar.models.provincia import Provincia
+from pygeorefar.models.departamento import Departamento
 
 
 class TestGeorefClientInit:
@@ -82,23 +82,18 @@ class TestCleanParams:
         assert 'nombre' in result
         assert 'max' not in result
 
-    def test_clean_params_converts_integers_to_strings(self):
-        """Test que convierte enteros a strings (Bug 4 fix)."""
+    def test_clean_params_booleans(self):
+        """Georef trata cualquier booleano presente como true: False se omite, True se manda como 'true'."""
         client = GeorefClient()
-        params = Provincia.Params(max=10, inicio=5)
-        result = client._clean_params(params)
-        assert result['max'] == '10'
-        assert result['inicio'] == '5'
-        assert isinstance(result['max'], str)
-        assert isinstance(result['inicio'], str)
+        params = Provincia.Params(exacto=False, aplanar=True)
+        assert client._clean_params(params) == {'aplanar': 'true'}
 
     def test_clean_params_uses_dump_params(self):
         """Test que _clean_params delega en dump_params() del modelo."""
         client = GeorefClient()
         params = Provincia.Params(nombre='Córdoba', max=3)
         result = client._clean_params(params)
-        # dump_params excluye None y convierte int a str
-        assert result == {'nombre': 'Córdoba', 'max': '3'}
+        assert result == {'nombre': 'Córdoba', 'max': 3}
 
 
 class TestGetMethods:
@@ -330,6 +325,51 @@ class TestPostMethods:
         ]
         for method in expected_methods:
             assert hasattr(client, method), f"Falta método {method}"
+
+
+class TestPostSerialization:
+    """POST debe serializar igual que GET."""
+
+    def test_post_uses_dump_params(self, mock_requests_post):
+        client = GeorefClient()
+        client.post_provincias([{'nombre': 'Santa Fe', 'campos': ['id', 'nombre'], 'exacto': False}])
+        payload = mock_requests_post.call_args.kwargs['json']
+        assert payload == {'provincias': [{'nombre': 'Santa Fe', 'campos': 'id,nombre'}]}
+
+    def test_post_ubicacion_validates(self):
+        client = GeorefClient()
+        with pytest.raises(Exception):
+            client.post_ubicacion([{'lat': -34.6}])
+
+
+class TestHTTP:
+    """Timeout, URL base y errores estructurados."""
+
+    def test_timeout_and_base_url(self):
+        client = GeorefClient(base_url='https://example.test/api/v2.1', timeout=5)
+        with patch('requests.get') as mock_get:
+            mock_get.return_value = Mock(status_code=200, headers={}, json=Mock(return_value={'provincias': []}))
+            client.get_provincias()
+        assert mock_get.call_args.args[0] == 'https://example.test/api/v2.1/provincias'
+        assert mock_get.call_args.kwargs['timeout'] == 5
+
+    def test_error_exposes_status_and_errores(self):
+        client = GeorefClient()
+        errores = [{'codigo_interno': 1000, 'nombre_parametro': 'x'}]
+        with patch('requests.get') as mock_get:
+            mock_get.return_value = Mock(status_code=400, text='bad', json=Mock(return_value={'errores': errores}))
+            with pytest.raises(GeorefClientException) as exc:
+                client.get_provincias()
+        assert exc.value.status_code == 400
+        assert exc.value.errores == errores
+
+    def test_deprecation_header_warns(self):
+        client = GeorefClient()
+        with patch('requests.get') as mock_get:
+            mock_get.return_value = Mock(status_code=200, headers={'Deprecation': 'true', 'Warning': 'obsoleto'},
+                                         json=Mock(return_value={'municipios': []}))
+            with pytest.warns(DeprecationWarning):
+                client.get_municipios()
 
 
 class TestExceptions:

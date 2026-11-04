@@ -1,10 +1,10 @@
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 
-from .params import BaseParams
+from .params import CommonParams
 from .departamento import Departamento
 from .provincia import Provincia
-from .municipio import Municipio
+from .gobierno_local import GobiernoLocal
 
 
 class Ubicacion(BaseModel):
@@ -12,10 +12,11 @@ class Ubicacion(BaseModel):
 
     departamento: Optional[Departamento] = Field(None)
     provincia: Optional[Provincia] = Field(None)
-    municipio: Optional[Municipio] = Field(None)
+    gobierno_local: Optional[GobiernoLocal] = Field(None)
     lat: Optional[float] = Field(None, description="Latitud del punto")
     lon: Optional[float] = Field(None, description="Longitud del punto")
 
-    class Params(BaseParams):
-        lat: Optional[float] = Field(None, description="Latitud del punto de interés")
-        lon: Optional[float] = Field(None, description="Longitud del punto de interés")
+    class Params(CommonParams):
+        lat: float = Field(..., description="Latitud del punto de interés")
+        lon: float = Field(..., description="Longitud del punto de interés")
+        division: Optional[str] = Field(None, description="Divisiones a incluir en la respuesta")

@@ -33,3 +33,5 @@ class Calle(BaseModel):
         departamento: Optional[str] = Field(None, description="Código, nombre u objeto del departamento al que pertenece la calle")
         localidad_censal: Optional[str] = Field(None, description="Código, nombre u objeto de la localidad censal a la que pertenece la calle")
         provincia: Optional[str] = Field(None, description="Código, nombre u objeto de la provincia a la que pertenece la calle")
+        localidad: Optional[str] = Field(None, description="Código o nombre de la localidad")
+        interseccion: Optional[str] = Field(None, description="Intersección con otra unidad territorial")

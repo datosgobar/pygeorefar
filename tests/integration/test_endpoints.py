@@ -6,7 +6,7 @@ Ejecutar con: pytest -m integration
 """
 
 import pytest
-from src.georef_client import GeorefClient
+from pygeorefar.georef_client import GeorefClient
 
 
 @pytest.mark.integration

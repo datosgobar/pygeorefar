@@ -10,8 +10,9 @@ class UnidadTerritorial(BaseModel):
     """
     model_config = ConfigDict(arbitrary_types_allowed = True, extra="allow")
 
-    id:  str = Field(..., description="ID único de la unidad territorial")
-    nombre: str = Field(..., description="Nombre de la unidad territorial")
+    # Opcionales: con 'campos' parciales las entidades anidadas pueden llegar sin id o nombre.
+    id: Optional[str] = Field(None, description="ID único de la unidad territorial")
+    nombre: Optional[str] = Field(None, description="Nombre de la unidad territorial")
 
     # Campos opcionales
     fuente: Optional[str] = None
